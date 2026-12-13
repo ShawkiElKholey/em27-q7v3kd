@@ -19,9 +19,8 @@ jobs:
         run: |
           mkdir -p public
           if [ -s site.url ]; then
-            URL=$(cat site.url)
-            echo "staged build: $URL"
-            curl -fsSL -o site.tar.gz "$URL" || { echo "the staged build could not be fetched"; exit 1; }
+            echo "staged build: $(cat site.url)"
+            python3 tools/fetch_build.py
           else
             test -s site.b64 || { echo "site.b64 is missing or empty"; exit 1; }
             base64 -d site.b64 > site.tar.gz
