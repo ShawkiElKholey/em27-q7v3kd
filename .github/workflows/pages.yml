@@ -15,13 +15,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: unpack site
+      - name: fetch the build
         run: |
           mkdir -p public
-          test -s site.b64 || { echo "site.b64 is missing or empty"; exit 1; }
-          base64 -d site.b64 > site.tar.gz || { echo "site.b64 is not valid base64"; exit 1; }
+          if [ -s site.url ]; then
+            URL=$(cat site.url)
+            echo "staged build: $URL"
+            curl -fsSL -o site.tar.gz "$URL" || { echo "the staged build could not be fetched"; exit 1; }
+          else
+            test -s site.b64 || { echo "site.b64 is missing or empty"; exit 1; }
+            base64 -d site.b64 > site.tar.gz
+          fi
           tar -xzf site.tar.gz -C public || { echo "the tarball does not unpack"; exit 1; }
           test -s public/index.html || { echo "no index.html in the pack"; exit 1; }
+          cat public/gen.json || true
           ls -la public
       - uses: actions/upload-pages-artifact@v3
         with:
