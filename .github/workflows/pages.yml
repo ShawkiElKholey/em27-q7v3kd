@@ -18,7 +18,10 @@ jobs:
       - name: unpack site
         run: |
           mkdir -p public
-          cat site.part1.b64 site.part2.b64 site.part3.b64 | tr -d '\n' | base64 -d | tar -xzf - -C public
+          test -s site.b64 || { echo "site.b64 is missing or empty"; exit 1; }
+          base64 -d site.b64 > site.tar.gz || { echo "site.b64 is not valid base64"; exit 1; }
+          tar -xzf site.tar.gz -C public || { echo "the tarball does not unpack"; exit 1; }
+          test -s public/index.html || { echo "no index.html in the pack"; exit 1; }
           ls -la public
       - uses: actions/upload-pages-artifact@v3
         with:
