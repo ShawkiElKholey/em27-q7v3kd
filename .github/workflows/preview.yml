@@ -2,7 +2,6 @@ name: preview
 on:
   push:
     branches: [main]
-    paths: [preview.url]
   workflow_dispatch:
 
 permissions:
@@ -28,14 +27,12 @@ jobs:
           rm -f site.tar.gz
       - name: fetch preview build
         run: |
-          if [ -s preview.url ]; then
-            cp preview.url site.url
-            python3 tools/fetch_build.py
-            mkdir -p public/preview
-            tar -xzf site.tar.gz -C public/preview
-            cp /tmp/live.url site.url
-            cat public/preview/gen.json || true
-          fi
+          echo "https://drive.google.com/uc?export=download&id=15reQszayHwBj6uF51wJ9tr5k66YQGWx8" > site.url
+          python3 tools/fetch_build.py
+          mkdir -p public/preview
+          tar -xzf site.tar.gz -C public/preview
+          cp /tmp/live.url site.url
+          cat public/preview/gen.json || true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
