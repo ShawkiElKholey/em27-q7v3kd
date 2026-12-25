@@ -27,7 +27,7 @@ jobs:
           rm -f site.tar.gz
       - name: fetch preview build
         run: |
-          echo "https://drive.google.com/uc?export=download&id=1_YKNfGjn2FwuWn7H7WfHHxbaMhlLVOIl" > site.url
+          echo "https://drive.google.com/uc?export=download&id=1p7vlPs81BFBj6DxEcdjpxNxe0JFeDOIh" > site.url
           python3 tools/fetch_build.py
           mkdir -p public/preview
           tar -xzf site.tar.gz -C public/preview
