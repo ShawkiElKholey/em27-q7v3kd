@@ -1,7 +1,7 @@
 name: preview
+# the preview build now ships inside pages.yml, in the same deploy as the live site: two workflows
+# pushing one Pages artifact raced, and the live-only one could land last and take /preview/ away
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
