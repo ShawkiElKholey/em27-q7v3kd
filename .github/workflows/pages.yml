@@ -29,6 +29,16 @@ jobs:
           test -s public/index.html || { echo "no index.html in the pack"; exit 1; }
           cat public/gen.json || true
           ls -la public
+      - name: fetch the preview build
+        run: |
+          cp site.url /tmp/live.url
+          echo "https://drive.google.com/uc?export=download&id=1BtzaRL0hZE3pEQoHD1og27EmPWvGRrEE" > site.url
+          python3 tools/fetch_build.py
+          mkdir -p public/preview
+          tar -xzf site.tar.gz -C public/preview
+          rm -f site.tar.gz
+          cp /tmp/live.url site.url
+          cat public/preview/gen.json || true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
