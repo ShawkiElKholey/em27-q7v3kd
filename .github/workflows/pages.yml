@@ -32,7 +32,7 @@ jobs:
       - name: fetch the preview build
         run: |
           cp site.url /tmp/live.url
-          echo "https://drive.google.com/uc?export=download&id=1cAnX3ARb737ln0cDLRAi4Vs6-RvkUPa8" > site.url
+          echo "https://drive.google.com/uc?export=download&id=1vatmVsLhWc6oTt17-tSLD_zRgBgeyuXZ" > site.url
           python3 tools/fetch_build.py
           mkdir -p public/preview
           tar -xzf site.tar.gz -C public/preview
