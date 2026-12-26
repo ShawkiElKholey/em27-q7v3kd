@@ -32,8 +32,25 @@ jobs:
       - name: fetch the preview build
         run: |
           cp site.url /tmp/live.url
-          echo "https://drive.google.com/uc?export=download&id=1tIfkc31jSB5on0HpRa16DAXze6d6KgdS" > site.url
+          echo "https://drive.google.com/uc?export=download&id=1uIzX-1vwfxa3MJ3fYiaNi_7r1mzAB-Zh" > site.url
           python3 tools/fetch_build.py
+          mkdir -p public/preview
+          tar -xzf site.tar.gz -C public/preview
+          rm -f site.tar.gz
+          cp /tmp/live.url site.url
+          cat public/preview/gen.json || true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
           mkdir -p public/preview
           tar -xzf site.tar.gz -C public/preview
           rm -f site.tar.gz
