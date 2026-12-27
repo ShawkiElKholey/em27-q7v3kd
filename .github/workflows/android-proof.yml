@@ -44,16 +44,31 @@ jobs:
           echo "VER=$VER" >> $GITHUB_ENV
           echo "package $PKG versionCode $VER"
           test "$PKG" = "com.cukurgames.boardroomxi" || { echo "wrong package: $PKG"; exit 1; }
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || { echo "no /dev/kvm on this runner"; exit 1; }
       - name: emulator in landscape, install, walk the screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 30
+          target: default
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
           script: |
             set -euo pipefail
+            # the emulator action returns once it thinks it booted; the device itself is the judge
+            adb wait-for-device
+            for i in $(seq 1 90); do
+              BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              if [ "$BOOTED" = "1" ]; then echo "booted after ${i}0s"; break; fi
+              sleep 10
+            done
+            test "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" || { echo "the emulator never finished booting"; adb shell getprop | head -40; exit 1; }
             adb install -r proof/app.apk
             # landscape: 1920x1080 at 240dpi, the phone the owner holds
             adb shell settings put system accelerometer_rotation 0
@@ -61,6 +76,7 @@ jobs:
             adb shell wm size 1920x1080
             adb shell wm density 240
             mkdir -p proof/shots proof/log
+            adb shell getprop > proof/log/getprop.txt 2>&1 || true
             adb logcat -c
             adb logcat > proof/log/logcat.txt &
             # the twelve screens, in the order the owner named them
