@@ -17,7 +17,7 @@ on:
       apk_url:
         description: direct download URL of the proof APK
         required: false
-        default: 'https://drive.usercontent.google.com/download?id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L&export=download&confirm=t'
+        default: 'https://drive.usercontent.google.com/download?id=1oj1L4vPgjNNoM9H7t7-4N1xXnANoHVvG&export=download&confirm=t'
 permissions:
   contents: read
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - name: fetch the proof APK
         run: |
           mkdir -p proof
-          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.usercontent.google.com/download?id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L&export=download&confirm=t' }}"
+          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.usercontent.google.com/download?id=1oj1L4vPgjNNoM9H7t7-4N1xXnANoHVvG&export=download&confirm=t' }}"
           test -s proof/app.apk || { echo "the APK did not download"; exit 1; }
           # the first download of a Drive file is an HTML page, not the file: the zip magic proves it
           MAGIC=$(head -c 2 proof/app.apk)
