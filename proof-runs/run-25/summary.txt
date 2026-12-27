@@ -1,0 +1,15 @@
+build 1179 · commit c2b1be3af7876dcb10d06e3d509623e57b6a134f
+00_inbox · 64569 bytes ·     mResumedActivity: ActivityRecord{eb85805 u0 com.cukurgames.boardroomxi/.MainActivity t9}
+01_start · 129508 bytes ·     mResumedActivity: ActivityRecord{dd54c97 u0 com.cukurgames.boardroomxi/.MainActivity t10}
+02_president_home · 100411 bytes ·     mResumedActivity: ActivityRecord{4acec9 u0 com.cukurgames.boardroomxi/.MainActivity t11}
+03_manager_wishlist · 103065 bytes ·     mResumedActivity: ActivityRecord{431523c u0 com.cukurgames.boardroomxi/.MainActivity t12}
+04_lineup_skip · 87028 bytes ·     mResumedActivity: ActivityRecord{ae2afd4 u0 com.cukurgames.boardroomxi/.MainActivity t13}
+05_registration · 87028 bytes ·     mResumedActivity: ActivityRecord{5089687 u0 com.cukurgames.boardroomxi/.MainActivity t14}
+06_matchday · 29512 bytes ·     mResumedActivity: ActivityRecord{2f2c385 u0 com.cukurgames.boardroomxi/.MainActivity t15}
+07_transfers_scouting · 91408 bytes ·     mResumedActivity: ActivityRecord{f25192f u0 com.cukurgames.boardroomxi/.MainActivity t16}
+08_finance_sponsors_stadium · 91408 bytes ·     mResumedActivity: ActivityRecord{f90d64b u0 com.cukurgames.boardroomxi/.MainActivity t17}
+09_academy_camps · 79997 bytes ·     mResumedActivity: ActivityRecord{3f18b49 u0 com.cukurgames.boardroomxi/.MainActivity t18}
+10_affiliate_clubs · 80445 bytes ·     mResumedActivity: ActivityRecord{fc62b56 u0 com.cukurgames.boardroomxi/.MainActivity t19}
+11_settings_language · 61141 bytes ·     mResumedActivity: ActivityRecord{444155e u0 com.cukurgames.boardroomxi/.MainActivity t20}
+12_save_resume · 100411 bytes ·     mResumedActivity: ActivityRecord{cfc6745 u0 com.cukurgames.boardroomxi/.MainActivity t21}
+proof complete
