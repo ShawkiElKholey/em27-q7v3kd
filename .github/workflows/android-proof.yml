@@ -50,6 +50,59 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm || { echo "no /dev/kvm on this runner"; exit 1; }
+      - name: write the proof script
+        run: |
+          mkdir -p proof/shots proof/log
+          cat > proof/run.sh <<'SH'
+          #!/usr/bin/env bash
+          # the emulator action runs each line of its script on its own, so every loop and every test lives
+          # here, in one file that bash reads top to bottom
+          set -euo pipefail
+          adb wait-for-device
+          BOOTED=""
+          for i in $(seq 1 90); do
+            BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            if [ "$BOOTED" = "1" ]; then echo "booted after $((i*10))s"; break; fi
+            sleep 10
+          done
+          if [ "$BOOTED" != "1" ]; then echo "the emulator never finished booting"; adb shell getprop | head -40; exit 1; fi
+          adb install -r proof/app.apk
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 1
+          adb shell wm size 1920x1080
+          adb shell wm density 240
+          adb shell getprop > proof/log/getprop.txt 2>&1 || true
+          adb logcat -c
+          (adb logcat > proof/log/logcat.txt 2>&1 &)
+          for SCREEN in 01_start 02_president_home 03_manager_wishlist 04_lineup_skip 05_registration 06_matchday 07_transfers_scouting 08_finance_sponsors_stadium 09_academy_camps 10_affiliate_clubs 11_settings_language 12_save_resume; do
+            adb shell am force-stop com.cukurgames.boardroomxi
+            adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "$SCREEN"
+            sleep 7
+            adb exec-out screencap -p > "proof/shots/${SCREEN}.png"
+            SIZE=$(stat -c%s "proof/shots/${SCREEN}.png")
+            echo "$SCREEN -> ${SIZE} bytes"
+            if [ "$SIZE" -lt 40000 ]; then echo "blank screen on ${SCREEN} (${SIZE} bytes)"; exit 1; fi
+            if adb logcat -d | grep -qiE "FATAL EXCEPTION|AndroidRuntime.*FATAL"; then
+              echo "the app crashed while showing ${SCREEN}"; adb logcat -d | tail -80; exit 1
+            fi
+          done
+          adb shell am force-stop com.cukurgames.boardroomxi
+          adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "02_president_home"
+          sleep 4
+          (adb shell screenrecord --time-limit 45 --bit-rate 4000000 /sdcard/proof.mp4 &)
+          sleep 3
+          adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "04_lineup_skip"
+          sleep 8
+          adb shell am force-stop com.cukurgames.boardroomxi
+          sleep 2
+          adb shell am start -n com.cukurgames.boardroomxi/.MainActivity
+          sleep 10
+          adb pull /sdcard/proof.mp4 proof/proof.mp4 || true
+          adb logcat -d > proof/log/logcat.txt || true
+          echo "proof complete"
+          SH
+          chmod +x proof/run.sh
+          sed -i 's/^          //' proof/run.sh
       - name: emulator in landscape, install, walk the screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -59,59 +112,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
-          script: |
-            set -euo pipefail
-            # the emulator action returns once it thinks it booted; the device itself is the judge
-            adb wait-for-device
-            for i in $(seq 1 90); do
-              BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-              if [ "$BOOTED" = "1" ]; then echo "booted after ${i}0s"; break; fi
-              sleep 10
-            done
-            test "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" || { echo "the emulator never finished booting"; adb shell getprop | head -40; exit 1; }
-            adb install -r proof/app.apk
-            # landscape: 1920x1080 at 240dpi, the phone the owner holds
-            adb shell settings put system accelerometer_rotation 0
-            adb shell settings put system user_rotation 1
-            adb shell wm size 1920x1080
-            adb shell wm density 240
-            mkdir -p proof/shots proof/log
-            adb shell getprop > proof/log/getprop.txt 2>&1 || true
-            adb logcat -c
-            adb logcat > proof/log/logcat.txt &
-            # the twelve screens, in the order the owner named them
-            i=1
-            for SCREEN in 01_start 02_president_home 03_manager_wishlist 04_lineup_skip 05_registration \
-                          06_matchday 07_transfers_scouting 08_finance_sponsors_stadium \
-                          09_academy_camps 10_affiliate_clubs 11_settings_language 12_save_resume; do
-              adb shell am force-stop com.cukurgames.boardroomxi
-              adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "$SCREEN"
-              sleep 6
-              # a blank screen is a failure, not a screenshot
-              adb exec-out screencap -p > "proof/shots/${SCREEN}.png"
-              SIZE=$(stat -c%s "proof/shots/${SCREEN}.png")
-              test "$SIZE" -gt 40000 || { echo "blank screen on ${SCREEN} (${SIZE} bytes)"; exit 1; }
-              if adb logcat -d | grep -qiE "FATAL EXCEPTION|AndroidRuntime.*FATAL"; then
-                echo "the app crashed while showing ${SCREEN}"; adb logcat -d | tail -80; exit 1
-              fi
-              i=$((i+1))
-            done
-            # one continuous run for the video: the home screen, a decision, and the resume after a kill
-            adb shell am force-stop com.cukurgames.boardroomxi
-            adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "02_president_home"
-            sleep 4
-            adb shell screenrecord --time-limit 45 --bit-rate 4000000 /sdcard/proof.mp4 &
-            sleep 3
-            adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "04_lineup_skip"
-            sleep 8
-            adb shell am force-stop com.cukurgames.boardroomxi
-            sleep 2
-            adb shell am start -n com.cukurgames.boardroomxi/.MainActivity
-            sleep 8
-            adb shell pkill -INT screenrecord || true
-            sleep 3
-            adb pull /sdcard/proof.mp4 proof/proof.mp4 || true
-            adb logcat -d > proof/log/logcat.txt || true
+          script: bash proof/run.sh
       - uses: actions/upload-artifact@v5
         if: always()
         with:
