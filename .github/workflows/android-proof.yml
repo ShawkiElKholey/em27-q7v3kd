@@ -72,6 +72,9 @@ jobs:
           adb shell wm size 1920x1080
           adb shell wm density 240
           adb shell getprop > proof/log/getprop.txt 2>&1 || true
+          SUMMARY=proof/summary.txt
+          : > "$SUMMARY"
+          echo "build ${{ github.event.inputs.build || '1160' }} · commit ${{ github.sha }}" >> "$SUMMARY"
           adb logcat -c
           (adb logcat > proof/log/logcat.txt 2>&1 &)
           shot() {
@@ -96,6 +99,7 @@ jobs:
             echo "$SCREEN foreground: $FOREGROUND"
             shot "$SCREEN" || { adb logcat -d | tail -60; exit 1; }
             echo "$SCREEN -> $(stat -c%s "proof/shots/${SCREEN}.png") bytes"
+            echo "$SCREEN · $(stat -c%s "proof/shots/${SCREEN}.png") bytes · $FOREGROUND" >> "$SUMMARY"
             if adb logcat -d | grep -qiE "FATAL EXCEPTION|AndroidRuntime.*FATAL"; then
               echo "the app crashed while showing ${SCREEN}"; adb logcat -d | tail -80; exit 1
             fi
@@ -113,7 +117,8 @@ jobs:
           sleep 10
           adb pull /sdcard/proof.mp4 proof/proof.mp4 || true
           adb logcat -d > proof/log/logcat.txt || true
-          echo "proof complete"
+          echo "proof complete" >> "$SUMMARY"
+          cat "$SUMMARY"
           SH
           chmod +x proof/run.sh
           sed -i 's/^          //' proof/run.sh
@@ -127,6 +132,10 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
           script: bash proof/run.sh
+      - name: publish the summary
+        if: always()
+        run: |
+          if [ -f proof/summary.txt ]; then cat proof/summary.txt >> "$GITHUB_STEP_SUMMARY"; else echo "no summary was written" >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v5
         if: always()
         with:
