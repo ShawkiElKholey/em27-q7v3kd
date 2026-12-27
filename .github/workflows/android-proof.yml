@@ -17,7 +17,7 @@ on:
       apk_url:
         description: direct download URL of the proof APK
         required: false
-        default: 'https://drive.google.com/uc?export=download&id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L'
+        default: 'https://drive.usercontent.google.com/download?id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L&export=download&confirm=t'
 permissions:
   contents: read
 jobs:
@@ -25,12 +25,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: fetch the proof APK
         run: |
           mkdir -p proof
-          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.google.com/uc?export=download&id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L' }}"
+          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.usercontent.google.com/download?id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L&export=download&confirm=t' }}"
           test -s proof/app.apk || { echo "the APK did not download"; exit 1; }
+          # the first download of a Drive file is an HTML page, not the file: the zip magic proves it
+          MAGIC=$(head -c 2 proof/app.apk)
+          test "$MAGIC" = "PK" || { echo "the download is not an APK (starts with: $MAGIC)"; head -c 200 proof/app.apk; exit 1; }
           ls -l proof/app.apk
       - name: read the package and the build from the APK
         run: |
@@ -93,7 +96,7 @@ jobs:
             sleep 3
             adb pull /sdcard/proof.mp4 proof/proof.mp4 || true
             adb logcat -d > proof/log/logcat.txt || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: android-proof-build-${{ github.event.inputs.build || '1160' }}-${{ github.sha }}
