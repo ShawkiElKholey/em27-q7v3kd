@@ -13,11 +13,11 @@ on:
       build:
         description: build number the APK carries (gen.json generation)
         required: false
-        default: '1160'
+        default: '1161'
       apk_url:
         description: direct download URL of the proof APK
         required: false
-        default: 'https://drive.usercontent.google.com/download?id=1oj1L4vPgjNNoM9H7t7-4N1xXnANoHVvG&export=download&confirm=t'
+        default: 'https://drive.usercontent.google.com/download?id=1P234UrtWlxdIkAmDUgqD-4HQVHVr8LlT&export=download&confirm=t'
 permissions:
   contents: write
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - name: fetch the proof APK
         run: |
           mkdir -p proof
-          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.usercontent.google.com/download?id=1oj1L4vPgjNNoM9H7t7-4N1xXnANoHVvG&export=download&confirm=t' }}"
+          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.usercontent.google.com/download?id=1P234UrtWlxdIkAmDUgqD-4HQVHVr8LlT&export=download&confirm=t' }}"
           test -s proof/app.apk || { echo "the APK did not download"; exit 1; }
           # the first download of a Drive file is an HTML page, not the file: the zip magic proves it
           MAGIC=$(head -c 2 proof/app.apk)
@@ -74,7 +74,7 @@ jobs:
           adb shell getprop > proof/log/getprop.txt 2>&1 || true
           SUMMARY=proof/summary.txt
           : > "$SUMMARY"
-          echo "build ${{ github.event.inputs.build || '1160' }} · commit ${{ github.sha }}" >> "$SUMMARY"
+          echo "build ${{ github.event.inputs.build || '1161' }} · commit ${{ github.sha }}" >> "$SUMMARY"
           adb logcat -c
           (adb logcat > proof/log/logcat.txt 2>&1 &)
           shot() {
@@ -104,6 +104,13 @@ jobs:
             echo "$SCREEN · $(stat -c%s "proof/shots/${SCREEN}.png") bytes · $FOREGROUND" >> "$SUMMARY"
             if adb logcat -d | grep -qiE "FATAL EXCEPTION|AndroidRuntime.*FATAL"; then
               echo "the app crashed while showing ${SCREEN}"; adb logcat -d | tail -80; exit 1
+            fi
+            # a screenshot of a webview that threw is a screenshot of nothing: run 8 passed with twelve
+            # near-identical images while the bundle died on its first line. the error now fails the run.
+            if adb logcat -d | grep -q "JavaScript Error"; then
+              echo "the webview threw before drawing ${SCREEN}:"
+              adb logcat -d | grep "JavaScript Error" | tail -3
+              exit 1
             fi
           done
           adb shell am force-stop com.cukurgames.boardroomxi
@@ -150,7 +157,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: android-proof-build-${{ github.event.inputs.build || '1160' }}-${{ github.sha }}
+          name: android-proof-build-${{ github.event.inputs.build || '1161' }}-${{ github.sha }}
           path: proof
       # the artifact zip needs a login to download, and this repo is public: putting the same evidence in
       # the tree makes every screenshot and the logcat reachable with a plain https read, tied to the run,
@@ -163,12 +170,12 @@ jobs:
           cp -r proof/shots "$DEST/shots" 2>/dev/null || true
           for f in summary.txt proof.mp4; do [ -f "proof/$f" ] && cp "proof/$f" "$DEST/$f"; done
           [ -f proof/log/logcat.txt ] && cp proof/log/logcat.txt "$DEST/logcat.txt"
-          echo "build ${{ github.event.inputs.build || '1160' }} · commit ${{ github.sha }} · run ${{ github.run_number }}" > "$DEST/meta.txt"
+          echo "build ${{ github.event.inputs.build || '1161' }} · commit ${{ github.sha }} · run ${{ github.run_number }}" > "$DEST/meta.txt"
           ls -l "$DEST" "$DEST/shots" || true
           git config user.name "proof bot"
           git config user.email "proof-bot@users.noreply.github.com"
           git add "$DEST"
           if git diff --cached --quiet; then echo "nothing to publish"; else
-            git commit -m "proof evidence · build ${{ github.event.inputs.build || '1160' }} · run ${{ github.run_number }}"
+            git commit -m "proof evidence · build ${{ github.event.inputs.build || '1161' }} · run ${{ github.run_number }}"
             git push
           fi
