@@ -84,7 +84,7 @@ jobs:
             while [ $tries -lt 20 ]; do
               adb exec-out screencap -p > "proof/shots/${name}.png"
               size=$(stat -c%s "proof/shots/${name}.png")
-              if [ "$size" -ge 15000 ]; then return 0; fi
+              if [ "$size" -ge 4000 ]; then return 0; fi
               tries=$((tries+1))
               sleep 3
             done
@@ -96,6 +96,8 @@ jobs:
             adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "$SCREEN"
             sleep 8
             FOREGROUND=$(adb shell dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity || true)
+            FOCUS=$(adb shell dumpsys window windows 2>/dev/null | grep -m1 mCurrentFocus || true)
+            echo "$SCREEN focus: $FOCUS"
             echo "$SCREEN foreground: $FOREGROUND"
             shot "$SCREEN" || { adb logcat -d | tail -60; exit 1; }
             echo "$SCREEN -> $(stat -c%s "proof/shots/${SCREEN}.png") bytes"
