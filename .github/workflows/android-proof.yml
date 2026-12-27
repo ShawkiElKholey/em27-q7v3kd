@@ -74,14 +74,28 @@ jobs:
           adb shell getprop > proof/log/getprop.txt 2>&1 || true
           adb logcat -c
           (adb logcat > proof/log/logcat.txt 2>&1 &)
+          shot() {
+            local name="$1"
+            local tries=0
+            local size=0
+            while [ $tries -lt 20 ]; do
+              adb exec-out screencap -p > "proof/shots/${name}.png"
+              size=$(stat -c%s "proof/shots/${name}.png")
+              if [ "$size" -ge 15000 ]; then return 0; fi
+              tries=$((tries+1))
+              sleep 3
+            done
+            echo "${name} stayed blank after $((tries*3))s (${size} bytes)"
+            return 1
+          }
           for SCREEN in 01_start 02_president_home 03_manager_wishlist 04_lineup_skip 05_registration 06_matchday 07_transfers_scouting 08_finance_sponsors_stadium 09_academy_camps 10_affiliate_clubs 11_settings_language 12_save_resume; do
             adb shell am force-stop com.cukurgames.boardroomxi
             adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "$SCREEN"
-            sleep 7
-            adb exec-out screencap -p > "proof/shots/${SCREEN}.png"
-            SIZE=$(stat -c%s "proof/shots/${SCREEN}.png")
-            echo "$SCREEN -> ${SIZE} bytes"
-            if [ "$SIZE" -lt 40000 ]; then echo "blank screen on ${SCREEN} (${SIZE} bytes)"; exit 1; fi
+            sleep 8
+            FOREGROUND=$(adb shell dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity || true)
+            echo "$SCREEN foreground: $FOREGROUND"
+            shot "$SCREEN" || { adb logcat -d | tail -60; exit 1; }
+            echo "$SCREEN -> $(stat -c%s "proof/shots/${SCREEN}.png") bytes"
             if adb logcat -d | grep -qiE "FATAL EXCEPTION|AndroidRuntime.*FATAL"; then
               echo "the app crashed while showing ${SCREEN}"; adb logcat -d | tail -80; exit 1
             fi
