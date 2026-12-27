@@ -13,11 +13,11 @@ on:
       build:
         description: build number the APK carries (gen.json generation)
         required: false
-        default: '1173'
+        default: '1174'
       apk_url:
         description: direct download URL of the proof APK
         required: false
-        default: 'https://drive.usercontent.google.com/download?id=1Zss6CDKvEOE9ngHSkA1vXeFmD2mJYhaN&export=download&confirm=t'
+        default: 'https://drive.usercontent.google.com/download?id=1jf3bPGIvIkWYyYLlt6fwdbMDjJs7vGrv&export=download&confirm=t'
 permissions:
   contents: write
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - name: fetch the proof APK
         run: |
           mkdir -p proof
-          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.usercontent.google.com/download?id=1Zss6CDKvEOE9ngHSkA1vXeFmD2mJYhaN&export=download&confirm=t' }}"
+          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.usercontent.google.com/download?id=1jf3bPGIvIkWYyYLlt6fwdbMDjJs7vGrv&export=download&confirm=t' }}"
           test -s proof/app.apk || { echo "the APK did not download"; exit 1; }
           # the first download of a Drive file is an HTML page, not the file: the zip magic proves it
           MAGIC=$(head -c 2 proof/app.apk)
@@ -74,7 +74,7 @@ jobs:
           adb shell getprop > proof/log/getprop.txt 2>&1 || true
           SUMMARY=proof/summary.txt
           : > "$SUMMARY"
-          echo "build ${{ github.event.inputs.build || '1173' }} · commit ${{ github.sha }}" >> "$SUMMARY"
+          echo "build ${{ github.event.inputs.build || '1174' }} · commit ${{ github.sha }}" >> "$SUMMARY"
           adb logcat -c
           (adb logcat > proof/log/logcat.txt 2>&1 &)
           shot() {
@@ -91,7 +91,7 @@ jobs:
             echo "${name} stayed blank after $((tries*3))s (${size} bytes)"
             return 1
           }
-          for SCREEN in 01_start 02_president_home 03_manager_wishlist 04_lineup_skip 05_registration 06_matchday 07_transfers_scouting 08_finance_sponsors_stadium 09_academy_camps 10_affiliate_clubs 11_settings_language 12_save_resume; do
+          for SCREEN in 00_inbox 01_start 02_president_home 03_manager_wishlist 04_lineup_skip 05_registration 06_matchday 07_transfers_scouting 08_finance_sponsors_stadium 09_academy_camps 10_affiliate_clubs 11_settings_language 12_save_resume; do
             adb shell am force-stop com.cukurgames.boardroomxi
             adb shell am start -n com.cukurgames.boardroomxi/.MainActivity --es proof "$SCREEN"
             sleep 8
@@ -157,7 +157,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: android-proof-build-${{ github.event.inputs.build || '1173' }}-${{ github.sha }}
+          name: android-proof-build-${{ github.event.inputs.build || '1174' }}-${{ github.sha }}
           path: proof
       # the artifact zip needs a login to download, and this repo is public: putting the same evidence in
       # the tree makes every screenshot and the logcat reachable with a plain https read, tied to the run,
@@ -170,12 +170,12 @@ jobs:
           cp -r proof/shots "$DEST/shots" 2>/dev/null || true
           for f in summary.txt proof.mp4; do [ -f "proof/$f" ] && cp "proof/$f" "$DEST/$f"; done
           [ -f proof/log/logcat.txt ] && cp proof/log/logcat.txt "$DEST/logcat.txt"
-          echo "build ${{ github.event.inputs.build || '1173' }} · commit ${{ github.sha }} · run ${{ github.run_number }}" > "$DEST/meta.txt"
+          echo "build ${{ github.event.inputs.build || '1174' }} · commit ${{ github.sha }} · run ${{ github.run_number }}" > "$DEST/meta.txt"
           ls -l "$DEST" "$DEST/shots" || true
           git config user.name "proof bot"
           git config user.email "proof-bot@users.noreply.github.com"
           git add "$DEST"
           if git diff --cached --quiet; then echo "nothing to publish"; else
-            git commit -m "proof evidence · build ${{ github.event.inputs.build || '1173' }} · run ${{ github.run_number }}"
+            git commit -m "proof evidence · build ${{ github.event.inputs.build || '1174' }} · run ${{ github.run_number }}"
             git push
           fi
