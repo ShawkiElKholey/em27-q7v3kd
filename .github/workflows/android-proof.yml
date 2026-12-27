@@ -3,14 +3,21 @@ name: android proof
 # the screenshots, the video and the logcat as artifacts tied to the commit and the build number.
 # This workflow publishes nothing: it only reads the APK and writes artifacts.
 on:
+  # a push that touches this file runs the proof with the defaults below, so the evidence never depends
+  # on someone remembering to press a button
+  push:
+    paths:
+      - '.github/workflows/android-proof.yml'
   workflow_dispatch:
     inputs:
       build:
         description: build number the APK carries (gen.json generation)
-        required: true
+        required: false
+        default: '1160'
       apk_url:
         description: direct download URL of the proof APK
-        required: true
+        required: false
+        default: 'https://drive.google.com/uc?export=download&id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L'
 permissions:
   contents: read
 jobs:
@@ -22,7 +29,7 @@ jobs:
       - name: fetch the proof APK
         run: |
           mkdir -p proof
-          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url }}"
+          curl -L --fail --retry 3 -o proof/app.apk "${{ github.event.inputs.apk_url || 'https://drive.google.com/uc?export=download&id=1DARjQo01gRH0scprSjA65JGT5bCnDx3L' }}"
           test -s proof/app.apk || { echo "the APK did not download"; exit 1; }
           ls -l proof/app.apk
       - name: read the package and the build from the APK
@@ -89,5 +96,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-proof-build-${{ github.event.inputs.build }}-${{ github.sha }}
+          name: android-proof-build-${{ github.event.inputs.build || '1160' }}-${{ github.sha }}
           path: proof
